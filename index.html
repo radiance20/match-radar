@@ -19,13 +19,14 @@ label{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3
 input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
 button,.btn{border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
-button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+button.pri,.btn.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
 button.ok{background:#059669;color:#fff;border-color:#059669}
 button.warn{background:#fee500;color:#111;border-color:#eab308}
 button.sm{padding:4px 9px;font-size:11px;border-radius:7px}
-.client-list,.dong-box{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.client-list,.dong-box,.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chip{padding:6px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;font-weight:700;cursor:pointer}
-.chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.chip.on,.tab.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.tab{padding:5px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;cursor:pointer}
 .dchip{padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:#334155}
 .dchip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
 .dwrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px}
@@ -35,8 +36,10 @@ button.sm{padding:4px 9px;font-size:11px;border-radius:7px}
 .pcard small{display:block;color:#475563;font-size:11px;line-height:1.4;margin-bottom:8px}
 .mcard{border:1px solid #e2e8f0;border-left:4px solid #1d4ed8;border-radius:10px;padding:11px;margin-top:8px;background:#fff}
 .mtop{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
-.score{background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:999px;font-size:11px}
+.score{background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:999px;font-size:11px;white-space:nowrap}
 .notice{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5;margin-top:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.bar input{flex:1;min-width:190px}
 </style>
 </head>
 <body>
@@ -45,7 +48,7 @@ button.sm{padding:4px 9px;font-size:11px;border-radius:7px}
     <div class="ht">
       <div>
         <h1>외부 매물 손님 매칭 레이더</h1>
-        <div class="sub">서초구(10동) · 강남구(14동) 다중 선택 + 외부 플랫폼 검색 & 매칭</div>
+        <div class="sub">서초구(10동) · 강남구(14동) 다중 선택 + 통합 매물 조회 & 매칭</div>
       </div>
       <div class="row" style="margin:0">
         <button class="warn" onclick="copyBrief()">카톡 추천 복사</button>
@@ -95,17 +98,29 @@ button.sm{padding:4px 9px;font-size:11px;border-radius:7px}
   </div>
 
   <div class="sec">
-    <h2>2. 외부 플랫폼 매물 찾기 (선택한 법정동 반영)</h2>
+    <h2>2. 외부 플랫폼 매물 찾기 (선택한 법정동·금액 반영)</h2>
     <div class="portal-grid" id="portalGrid"></div>
     <div class="notice">
-      <strong>접근 안내:</strong> 네이버부동산·직방·다방·부동산114·피터팬은 외부 자동 크롤링을 차단하므로 위 버튼으로 검색·지도를 바로 연 뒤, 후보 매물을 아래 3번에 붙여넣어 매칭 점수를 계산하세요.
+      <strong>접근 안내:</strong> 네이버부동산·직방·다방·부동산114·피터팬은 외부 자동 수집을 차단하므로 위 버튼으로 검색·지도를 연 뒤, 후보 매물을 아래 3번에 추가해 한눈에 비교하세요.
     </div>
   </div>
 
   <div class="sec">
-    <h2>3. 외부 후보 매물 붙여넣기 & 매칭 결과</h2>
-    <div class="grid">
-      <div><label>출처</label><select id="pSrc"><option>네이버부동산</option><option>직방</option><option>다방</option><option>부동산114</option><option>국토부실거래</option><option>KB부동산</option><option>피터팬</option></select></div>
+    <h2>3. 있는 매물 한눈에 보기 & 후보 추가</h2>
+    <div class="tabs" id="fTradeTabs">
+      <button class="tab on" type="button" onclick="setFTrade('전체',this)">전체</button>
+      <button class="tab" type="button" onclick="setFTrade('매매',this)">매매</button>
+      <button class="tab" type="button" onclick="setFTrade('전세',this)">전세</button>
+      <button class="tab" type="button" onclick="setFTrade('월세',this)">월세</button>
+      <button class="tab" type="button" id="onlySelBtn" onclick="toggleOnlySel()">선택 동만 보기: OFF</button>
+    </div>
+    <div class="bar">
+      <input id="qSearch" placeholder="단지·동·출처 검색 (예: 양재동, 은마, KB부동산)" oninput="renderMatches()"/>
+      <button type="button" onclick="voiceSearch()">음성 검색</button>
+    </div>
+
+    <div class="grid" style="margin-top:10px">
+      <div><label>출처</label><select id="pSrc"><option>네이버부동산</option><option>직방</option><option>다방</option><option>부동산114</option><option>국토부실거래</option><option>KB부동산</option><option>집토스</option><option>당근부동산</option><option>피터팬</option></select></div>
       <div><label>매물명/단지</label><input id="pTitle" placeholder="예: 서초동 투룸 역세권"/></div>
       <div><label>가격/보증금 (만원)</label><input id="pBudget" type="number" placeholder="예: 31000"/></div>
       <div><label>월세 (만원)</label><input id="pRent" type="number" placeholder="예: 0"/></div>
@@ -126,7 +141,7 @@ button.sm{padding:4px 9px;font-size:11px;border-radius:7px}
 </main>
 
 <script>
-const KEY = 'match_radar_v2';
+const KEY = 'match_radar_v3';
 const SEOCHO = ['양재동','서초동','반포동','잠원동','방배동','우면동','원지동','내곡동','염곡동','신원동'];
 const GANGNAM = ['개포동','논현동','대치동','도곡동','삼성동','세곡동','수서동','신사동','압구정동','역삼동','율현동','일원동','자곡동','청담동'];
 const ALL_DONGS = [...SEOCHO, ...GANGNAM];
@@ -137,13 +152,21 @@ const SEED = {
     { id:2, name:'대치 매매 손님', phone:'', trade:'매매', dongs:['대치동'], budget:302000, rent:0, type:'아파트', move:'' }
   ],
   candidates: [
-    { id:11, src:'KB부동산', title:'양재동 다가구 투룸', budget:25000, rent:0, meta:'전세 · 양재동 · 투룸', url:'https://kbland.kr/se/onetwo/1165010200' },
-    { id:12, src:'국토부실거래', title:'대치동 은마아파트 기준', budget:302000, rent:0, meta:'매매 · 대치동 · 아파트', url:'https://www.molit.go.kr' }
+    { id:101, src:'집토스', title:'양재동 투룸 (양재시민의숲역 382m)', budget:31000, rent:0, meta:'전세 · 양재동 · 투룸', url:'https://ziptoss.com/room/20152ba139c5' },
+    { id:102, src:'집토스', title:'양재동 원룸 오픈형 (양재역 149m)', budget:20000, rent:0, meta:'전세 · 양재동 · 원룸', url:'https://ziptoss.com/room/22e724607057' },
+    { id:103, src:'KB부동산', title:'양재동 공간4차 (원룸)', budget:19000, rent:0, meta:'전세 · 양재동 · 원룸', url:'https://kbland.kr/se/onetwo/1165010200' },
+    { id:104, src:'KB부동산', title:'양재동 다가구주택 (투룸)', budget:25000, rent:0, meta:'전세 · 양재동 · 투룸', url:'https://kbland.kr/se/onetwo/1165010200' },
+    { id:105, src:'집토스', title:'양재동 원룸 오픈형 (시민의숲역 762m)', budget:3000, rent:115, meta:'월세 · 양재동 · 원룸', url:'https://ziptoss.com/room/241950d43ebf' },
+    { id:106, src:'당근부동산', title:'양재동 원룸 (시민의숲역 5분)', budget:1000, rent:60, meta:'월세 · 양재동 · 원룸', url:'https://realty.daangn.com' },
+    { id:107, src:'국토부실거래', title:'대치동 은마아파트 기준', budget:302000, rent:0, meta:'매매 · 대치동 · 아파트', url:'https://www.molit.go.kr' },
+    { id:108, src:'국토부실거래', title:'대치동 현대썬앤빌테헤란 기준', budget:77000, rent:0, meta:'매매 · 대치동 · 오피스텔', url:'https://www.molit.go.kr' }
   ],
   activeId: 1
 };
 let DB = loadDB();
 let curDongs = [];
+let fTrade = '전체';
+let onlySelectedDongs = false;
 
 function loadDB(){
   try{
@@ -163,113 +186,113 @@ function dongLabel(dongs){
   if(dongs.length === ALL_DONGS.length) return '서초·강남 전체';
   return dongs.length <= 2 ? dongs.join(', ') : `${dongs.slice(0,2).join(', ')} 외 ${dongs.length-2}개`;
 }
+function fmtMoneyShort(man){
+  if(!man || man<=0) return '';
+  const eok = Math.floor(man/10000), rest = man%10000;
+  return eok && rest ? `${eok}억${rest}만` : eok ? `${eok}억` : `${rest}만`;
+}
 
 function renderDongPicker(){
   document.getElementById('selCount').textContent = curDongs.length;
-  document.getElementById('seochoBox').innerHTML = SEOCHO.map(d=>
-    `<button type="button" class="dchip ${curDongs.includes(d)?'on':''}" onclick="toggleDong('${d}')">${d}</button>`
-  ).join('');
-  document.getElementById('gangnamBox').innerHTML = GANGNAM.map(d=>
-    `<button type="button" class="dchip ${curDongs.includes(d)?'on':''}" onclick="toggleDong('${d}')">${d}</button>`
-  ).join('');
+  document.getElementById('seochoBox').innerHTML = SEOCHO.map(d=>`<button type="button" class="dchip ${curDongs.includes(d)?'on':''}" onclick="toggleDong('${d}')">${d}</button>`).join('');
+  document.getElementById('gangnamBox').innerHTML = GANGNAM.map(d=>`<button type="button" class="dchip ${curDongs.includes(d)?'on':''}" onclick="toggleDong('${d}')">${d}</button>`).join('');
 }
-function toggleDong(d){
-  if(curDongs.includes(d)) curDongs = curDongs.filter(x=>x!==d);
-  else curDongs = [...curDongs, d];
-  renderDongPicker();
-}
+function toggleDong(d){ curDongs = curDongs.includes(d) ? curDongs.filter(x=>x!==d) : [...curDongs, d]; renderDongPicker(); }
 function pickDongs(mode){
-  if(mode==='all') curDongs = ALL_DONGS.slice();
-  else if(mode==='seocho') curDongs = SEOCHO.slice();
-  else if(mode==='gangnam') curDongs = GANGNAM.slice();
-  else curDongs = [];
+  curDongs = mode==='all' ? ALL_DONGS.slice() : mode==='seocho' ? SEOCHO.slice() : mode==='gangnam' ? GANGNAM.slice() : [];
   renderDongPicker();
 }
 
 function renderChips(){
-  const box = document.getElementById('clientChips');
-  box.innerHTML = DB.clients.map(c=>
-    `<button class="chip ${c.id===DB.activeId?'on':''}" onclick="selectClient(${c.id})">${c.name} (${dongLabel(c.dongs)}·${c.trade})</button>`
-  ).join('');
+  document.getElementById('clientChips').innerHTML = DB.clients.map(c=>`<button class="chip ${c.id===DB.activeId?'on':''}" onclick="selectClient(${c.id})">${c.name} (${dongLabel(c.dongs)}·${c.trade})</button>`).join('');
 }
-
 function fillForm(c){
   if(!c) return;
   cName.value=c.name||''; cPhone.value=c.phone||''; cTrade.value=c.trade||'전세';
   cBudget.value=c.budget||''; cRent.value=c.rent||''; cType.value=c.type||'투룸'; cMove.value=c.move||'';
-  curDongs = Array.isArray(c.dongs) ? c.dongs.slice() : (c.dong ? [c.dong] : []);
+  curDongs = Array.isArray(c.dongs) ? c.dongs.slice() : [];
   renderDongPicker();
 }
-
 function selectClient(id){ DB.activeId=id; saveDB(); renderAll(); }
 function newClientForm(){ DB.activeId=0; renderChips(); fillForm({trade:'전세',dongs:['서초동','반포동'],type:'투룸'}); }
 
 function saveClient(){
   const obj = {
-    id: DB.activeId || Date.now(),
-    name: cName.value.trim() || '손님',
-    phone: cPhone.value.trim(),
-    trade: cTrade.value,
-    dongs: curDongs.length ? curDongs.slice() : ALL_DONGS.slice(),
-    budget: Number(cBudget.value||0),
-    rent: Number(cRent.value||0),
-    type: cType.value,
-    move: cMove.value
+    id: DB.activeId || Date.now(), name: cName.value.trim() || '손님', phone: cPhone.value.trim(),
+    trade: cTrade.value, dongs: curDongs.length ? curDongs.slice() : ALL_DONGS.slice(),
+    budget: Number(cBudget.value||0), rent: Number(cRent.value||0), type: cType.value, move: cMove.value
   };
   const idx = DB.clients.findIndex(c=>c.id===obj.id);
   if(idx>=0) DB.clients[idx]=obj; else DB.clients.unshift(obj);
-  DB.activeId = obj.id;
-  saveDB(); renderAll();
+  DB.activeId = obj.id; saveDB(); renderAll();
 }
 
 function renderPortals(){
   const c = activeClient();
   const ds = (c.dongs && c.dongs.length && c.dongs.length < ALL_DONGS.length) ? c.dongs.slice(0,3).join(' ') : '강남 서초';
-  const q = encodeURIComponent(`${ds} ${c.type} ${c.trade}`);
+  const bTxt = fmtMoneyShort(c.budget);
+  const rTxt = c.trade==='월세' && c.rent>0 ? `/${c.rent}` : '';
+  const fullKw = `${ds} ${c.type} ${c.trade} ${bTxt}${rTxt}`.trim();
+  const q = encodeURIComponent(fullKw);
   const portals = [
-    { name:'네이버부동산', note:'확인매물·실거래 비교', url:'https://new.land.naver.com' },
-    { name:'직방', note:'원룸·투룸·빌라 지도', url:'https://www.zigbang.com' },
-    { name:'다방', note:'전월세 호실 탐색', url:'https://www.dabangapp.com' },
-    { name:'부동산114', note:'단지·시세 리포트', url:'https://www.r114.com' },
+    { name:'네이버부동산', note:`복사 후 검색: ${fullKw}`, url:'https://new.land.naver.com' },
+    { name:'직방', note:`복사 후 검색: ${fullKw}`, url:'https://www.zigbang.com' },
+    { name:'다방', note:`복사 후 검색: ${fullKw}`, url:'https://www.dabangapp.com' },
+    { name:'부동산114', note:'단지·시세 비교', url:'https://www.r114.com' },
     { name:'KB부동산', note:'시세·실거래 기준', url:'https://kbland.kr' },
     { name:'국토부 실거래가', note:'공개 실거래 조회', url:'https://rt.molit.go.kr' },
-    { name:'피터팬 (카페 최신순)', note:`검색어: ${ds} ${c.type} ${c.trade}`, url:`https://search.naver.com/search.naver?where=article&sort=date&query=${q}` }
+    { name:'피터팬 (카페 최신순)', note:`자동 반영: ${fullKw}`, url:`https://search.naver.com/search.naver?where=article&sort=date&query=${q}` },
+    { name:'네이버 통합검색', note:`금액 반영: ${fullKw}`, url:`https://search.naver.com/search.naver?query=${q}` }
   ];
-  document.getElementById('portalGrid').innerHTML = portals.map(p=>`
-    <div class="pcard">
-      <b>${p.name}</b>
-      <small>${p.note}</small>
-      <a class="btn" href="${p.url}" target="_blank" rel="noopener">조건 맞춰 열기 →</a>
+  const urlsToOpen = JSON.stringify(portals.slice(0,3).map(p=>p.url));
+  const rangeTxt = c.budget ? `${fmtMoneyShort(Math.round(c.budget*0.85))} ~ ${fmtMoneyShort(Math.round(c.budget*1.15))}` : '금액 미입력';
+  document.getElementById('portalGrid').innerHTML = `
+    <div style="grid-column:1/-1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:12px;color:#1e3a8a"><b>자동 검색어:</b> ${fullKw} &nbsp;|&nbsp; <b>권장 범위(±15%):</b> ${rangeTxt}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" type="button" onclick="navigator.clipboard?.writeText('${fullKw}');alert('복사됨: ${fullKw}')">검색어 복사</button>
+        <button class="btn pri" type="button" onclick='openBatch(${urlsToOpen})'>네이버·직방·다방 한 번에 열기</button>
+      </div>
     </div>
-  `).join('');
+  ` + portals.map(p=>`<div class="pcard"><b>${p.name}</b><small>${p.note}</small><a class="btn" href="${p.url}" target="_blank" rel="noopener">조건 맞춰 열기 →</a></div>`).join('');
 }
+function openBatch(urls){ urls.forEach(u=>window.open(u,'_blank','noopener')); }
 
 function scoreCandidate(cand, c){
   let s = 40;
   const meta = (cand.meta||'').toLowerCase();
   const ds = Array.isArray(c.dongs) && c.dongs.length ? c.dongs : ALL_DONGS;
-  if(ds.some(d => meta.includes(d.toLowerCase()))) s += 25;
+  if(ds.some(d=>meta.includes(d.toLowerCase()))) s += 25;
   if(meta.includes((c.trade||'').toLowerCase())) s += 15;
   if(meta.includes((c.type||'').toLowerCase())) s += 10;
   if(c.budget && cand.budget){
     const diff = Math.abs(cand.budget - c.budget) / c.budget;
-    if(diff <= 0.1) s += 10;
-    else if(diff <= 0.25) s += 5;
+    if(diff<=0.1) s += 10; else if(diff<=0.25) s += 5;
   }
   return Math.min(100, s);
+}
+
+function setFTrade(t, el){
+  fTrade = t;
+  document.querySelectorAll('#fTradeTabs .tab').forEach(b=>{ if(b.id!=='onlySelBtn') b.classList.remove('on'); });
+  el.classList.add('on');
+  renderMatches();
+}
+function toggleOnlySel(){
+  onlySelectedDongs = !onlySelectedDongs;
+  const btn = document.getElementById('onlySelBtn');
+  btn.textContent = `선택 동만 보기: ${onlySelectedDongs?'ON':'OFF'}`;
+  btn.classList.toggle('on', onlySelectedDongs);
+  renderMatches();
 }
 
 function addCandidate(){
   const c = activeClient();
   const defDong = (c.dongs && c.dongs[0]) || '서초동';
   const item = {
-    id: Date.now(),
-    src: pSrc.value,
-    title: pTitle.value.trim() || '외부 후보 매물',
-    budget: Number(pBudget.value||0),
-    rent: Number(pRent.value||0),
-    meta: pMeta.value.trim() || `${cTrade.value} · ${defDong} · ${cType.value}`,
-    url: pUrl.value.trim()
+    id:Date.now(), src:pSrc.value, title:pTitle.value.trim()||'외부 후보 매물',
+    budget:Number(pBudget.value||0), rent:Number(pRent.value||0),
+    meta:pMeta.value.trim()||`${cTrade.value} · ${defDong} · ${cType.value}`, url:pUrl.value.trim()
   };
   DB.candidates.unshift(item);
   pTitle.value=''; pBudget.value=''; pRent.value=''; pUrl.value='';
@@ -278,21 +301,26 @@ function addCandidate(){
 
 function renderMatches(){
   const c = activeClient();
+  const kw = (document.getElementById('qSearch')?.value||'').trim().toLowerCase();
+  const ds = Array.isArray(c.dongs) && c.dongs.length ? c.dongs : ALL_DONGS;
   const list = DB.candidates
-    .map(x=>({ ...x, score: scoreCandidate(x, c) }))
+    .map(x=>({ ...x, score: scoreCandidate(x,c) }))
+    .filter(x=>{
+      const hay = `${x.src} ${x.title} ${x.meta}`.toLowerCase();
+      if(kw && !hay.includes(kw)) return false;
+      if(fTrade!=='전체' && !hay.includes(fTrade.toLowerCase())) return false;
+      if(onlySelectedDongs && !ds.some(d=>hay.includes(d.toLowerCase()))) return false;
+      return true;
+    })
     .sort((a,b)=>b.score - a.score);
-  document.getElementById('matchResults').innerHTML = list.map(x=>`
+
+  document.getElementById('matchResults').innerHTML = list.length ? list.map(x=>`
     <div class="mcard">
-      <div class="mtop">
-        <span>[${x.src}] ${x.title}</span>
-        <span class="score">매칭 ${x.score}%</span>
-      </div>
-      <div style="font-size:12px;color:#475569;margin-top:4px">
-        ${x.meta} · 금액 ${x.budget?x.budget.toLocaleString()+'만':'-'}${x.rent?' / 월 '+x.rent+'만':''}
-      </div>
+      <div class="mtop"><span>[${x.src}] ${x.title}</span><span class="score">매칭 ${x.score}%</span></div>
+      <div style="font-size:12px;color:#475569;margin-top:4px">${x.meta} · 금액 ${x.budget?x.budget.toLocaleString()+'만':'-'}${x.rent?' / 월 '+x.rent+'만':''}</div>
       ${x.url?`<a class="btn" style="margin-top:6px" href="${x.url}" target="_blank" rel="noopener">원문 보기</a>`:''}
     </div>
-  `).join('');
+  `).join('') : '<div style="padding:18px;text-align:center;color:#64748b;font-size:13px">조건에 맞는 매물이 없습니다.</div>';
 }
 
 async function fetchMolit(){
@@ -301,14 +329,13 @@ async function fetchMolit(){
   const url = `https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade?serviceKey=${encodeURIComponent(key)}&LAWD_CD=${encodeURIComponent(lawdCd.value.trim())}&DEAL_YMD=${encodeURIComponent(dealYmd.value.trim())}&numOfRows=10`;
   try{
     const res = await fetch(url);
-    const txt = await res.text();
-    const xml = new DOMParser().parseFromString(txt, 'text/xml');
+    const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
     const items = [...xml.querySelectorAll('item')].slice(0,5);
-    if(!items.length){ alert('조회 결과가 없거나 CORS/키 설정을 확인하세요.'); return; }
+    if(!items.length){ alert('조회 결과가 없거나 키 설정을 확인하세요.'); return; }
     items.forEach((it,i)=>{
-      const apt = it.querySelector('aptNm')?.textContent?.trim() || '단지';
+      const apt = it.querySelector('aptNm')?.textContent?.trim()||'단지';
       const amt = Number((it.querySelector('dealAmount')?.textContent||'0').replace(/,/g,'').trim());
-      const dong = it.querySelector('umdNm')?.textContent?.trim() || '';
+      const dong = it.querySelector('umdNm')?.textContent?.trim()||'';
       DB.candidates.unshift({ id:Date.now()+i, src:'국토부실거래', title:`${dong} ${apt}`, budget:amt, rent:0, meta:`매매 · ${dong} · 아파트`, url:'https://rt.molit.go.kr' });
     });
     saveDB(); renderMatches();
@@ -326,14 +353,21 @@ function voiceFillDong(){
   };
   rec.start();
 }
+function voiceSearch(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert('이 브라우저는 음성 입력을 지원하지 않습니다.'); return; }
+  const rec = new SR(); rec.lang='ko-KR';
+  rec.onresult = e => { qSearch.value = e.results[0][0].transcript; renderMatches(); };
+  rec.start();
+}
 
 function copyBrief(){
   const c = activeClient();
-  const top = DB.candidates.map(x=>({ ...x, score: scoreCandidate(x,c) })).sort((a,b)=>b.score-a.score).slice(0,3);
+  const top = DB.candidates.map(x=>({ ...x, score: scoreCandidate(x,c) })).sort((a,b)=>b.score-a.score).slice(0,5);
   const txt = [
-    `[${c.name} 맞춤 외부 매물 추천]`,
+    `[${c.name} 맞춤 매물 추천]`,
     `지역: ${dongLabel(c.dongs)} / ${c.trade} / ${c.type} / ${c.budget?c.budget.toLocaleString()+'만':'협의'}`,
-    ...top.map((x,i)=>`${i+1}. (${x.score}%) [${x.src}] ${x.title} - ${x.budget?x.budget.toLocaleString()+'만':''}`)
+    ...top.map((x,i)=>`${i+1}. (${x.score}%) [${x.src}] ${x.title} - ${x.budget?x.budget.toLocaleString()+'만':''}${x.rent?'/'+x.rent+'만':''}`)
   ].join('\n');
   navigator.clipboard?.writeText(txt);
   alert('복사 완료\n\n' + txt);
@@ -342,10 +376,8 @@ function copyBrief(){
 function exportJson(){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
-  a.download = 'match-radar.json';
-  a.click();
+  a.download = 'match-radar.json'; a.click();
 }
-
 function importJson(ev){
   const f = ev.target.files[0]; if(!f) return;
   const r = new FileReader();
@@ -353,12 +385,7 @@ function importJson(ev){
   r.readAsText(f,'utf-8'); ev.target.value='';
 }
 
-function renderAll(){
-  renderChips();
-  fillForm(activeClient());
-  renderPortals();
-  renderMatches();
-}
+function renderAll(){ renderChips(); fillForm(activeClient()); renderPortals(); renderMatches(); }
 renderAll();
 </script>
 </body>
