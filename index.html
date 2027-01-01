@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>외부 매물 손님 매칭 레이더</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f3f5f9;color:#111827;padding-bottom:56px}
+header{background:#0f172a;color:#fff;padding:14px;position:sticky;top:0;z-index:20}
+.w{max-width:980px;margin:0 auto;padding:0 12px}
+.ht{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ht h1{margin:0;font-size:18px}
+.sub{font-size:12px;color:#cbd5e1;margin-top:2px}
+.sec{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-top:12px}
+.sec h2{margin:0 0 10px;font-size:15px;color:#0f172a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+label{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button,.btn{border:1px solid #cbd5e1;background:#fff;color:#0f172a;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+button.ok{background:#059669;color:#fff;border-color:#059669}
+button.warn{background:#fee500;color:#111;border-color:#eab308}
+button.sm{padding:4px 9px;font-size:11px;border-radius:7px}
+.client-list,.dong-box{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:6px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;font-size:12px;font-weight:700;cursor:pointer}
+.chip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.dchip{padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:#334155}
+.dchip.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.dwrap{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:8px}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}
+.pcard{border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f8fafc}
+.pcard b{display:block;font-size:13px;margin-bottom:4px}
+.pcard small{display:block;color:#475563;font-size:11px;line-height:1.4;margin-bottom:8px}
+.mcard{border:1px solid #e2e8f0;border-left:4px solid #1d4ed8;border-radius:10px;padding:11px;margin-top:8px;background:#fff}
+.mtop{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px}
+.score{background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:999px;font-size:11px}
+.notice{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="w">
+    <div class="ht">
+      <div>
+        <h1>외부 매물 손님 매칭 레이더</h1>
+        <div class="sub">서초구(10동) · 강남구(14동) 다중 선택 + 외부 플랫폼 검색 & 매칭</div>
+      </div>
+      <div class="row" style="margin:0">
+        <button class="warn" onclick="copyBrief()">카톡 추천 복사</button>
+        <button onclick="exportJson()">백업</button>
+        <button onclick="document.getElementById('imp').click()">복원</button>
+        <input id="imp" type="file" accept=".json" hidden onchange="importJson(event)"/>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="w">
+  <div class="sec">
+    <h2>1. 손님 조건 등록 / 선택</h2>
+    <div class="client-list" id="clientChips"></div>
+    <div class="grid" style="margin-top:10px">
+      <div><label>손님명</label><input id="cName" placeholder="예: 김OO"/></div>
+      <div><label>연락처</label><input id="cPhone" placeholder="010-0000-0000" oninput="hyphenPhone(this)"/></div>
+      <div><label>거래유형</label><select id="cTrade"><option>전세</option><option>매매</option><option>월세</option></select></div>
+      <div><label>예산/보증금 (만원)</label><input id="cBudget" type="number" placeholder="예: 31000"/></div>
+      <div><label>월세 상한 (만원)</label><input id="cRent" type="number" placeholder="전세/매매면 0"/></div>
+      <div><label>유형</label><select id="cType"><option>원룸</option><option>투룸</option><option>오피스텔</option><option>아파트</option><option>빌딩/상가</option></select></div>
+      <div><label>입주희망일</label><input id="cMove" type="date"/></div>
+    </div>
+
+    <div class="dwrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <label style="margin:0;font-size:12px;color:#0f172a">희망 법정동 다중 선택 (<span id="selCount">0</span>개 선택됨)</label>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <button class="sm pri" type="button" onclick="pickDongs('all')">전체 선택</button>
+          <button class="sm" type="button" onclick="pickDongs('seocho')">서초구 전체</button>
+          <button class="sm" type="button" onclick="pickDongs('gangnam')">강남구 전체</button>
+          <button class="sm" type="button" onclick="pickDongs('none')">전체 해제</button>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:#64748b;margin-top:8px">서초구 (10개동)</div>
+      <div class="dong-box" id="seochoBox"></div>
+      <div style="font-size:11px;font-weight:700;color:#64748b;margin-top:8px">강남구 (14개동)</div>
+      <div class="dong-box" id="gangnamBox"></div>
+    </div>
+
+    <div class="row">
+      <button class="pri" onclick="saveClient()">손님 저장/적용</button>
+      <button onclick="voiceFillDong()">음성(동 추가)</button>
+      <button onclick="newClientForm()">새 손님</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>2. 외부 플랫폼 매물 찾기 (선택한 법정동 반영)</h2>
+    <div class="portal-grid" id="portalGrid"></div>
+    <div class="notice">
+      <strong>접근 안내:</strong> 네이버부동산·직방·다방·부동산114·피터팬은 외부 자동 크롤링을 차단하므로 위 버튼으로 검색·지도를 바로 연 뒤, 후보 매물을 아래 3번에 붙여넣어 매칭 점수를 계산하세요.
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>3. 외부 후보 매물 붙여넣기 & 매칭 결과</h2>
+    <div class="grid">
+      <div><label>출처</label><select id="pSrc"><option>네이버부동산</option><option>직방</option><option>다방</option><option>부동산114</option><option>국토부실거래</option><option>KB부동산</option><option>피터팬</option></select></div>
+      <div><label>매물명/단지</label><input id="pTitle" placeholder="예: 서초동 투룸 역세권"/></div>
+      <div><label>가격/보증금 (만원)</label><input id="pBudget" type="number" placeholder="예: 31000"/></div>
+      <div><label>월세 (만원)</label><input id="pRent" type="number" placeholder="예: 0"/></div>
+      <div><label>거래/동/유형</label><input id="pMeta" placeholder="전세 · 반포동 · 투룸"/></div>
+      <div><label>원문 URL</label><input id="pUrl" placeholder="https://..."/></div>
+    </div>
+    <div class="row">
+      <button class="ok" onclick="addCandidate()">후보 추가 & 매칭</button>
+      <button onclick="fetchMolit()">국토부 실거래 조회(키 필요)</button>
+    </div>
+    <div class="row">
+      <input id="molitKey" placeholder="공공데이터포털 국토부 실거래 API ServiceKey (선택)"/>
+      <input id="lawdCd" value="11650" style="max-width:110px" placeholder="11650=서초,11680=강남"/>
+      <input id="dealYmd" value="202612" style="max-width:110px" placeholder="YYYYMM"/>
+    </div>
+    <div id="matchResults"></div>
+  </div>
+</main>
+
+<script>
+const KEY = 'match_radar_v2';
+const SEOCHO = ['양재동','서초동','반포동','잠원동','방배동','우면동','원지동','내곡동','염곡동','신원동'];
+const GANGNAM = ['개포동','논현동','대치동','도곡동','삼성동','세곡동','수서동','신사동','압구정동','역삼동','율현동','일원동','자곡동','청담동'];
+const ALL_DONGS = [...SEOCHO, ...GANGNAM];
+
+const SEED = {
+  clients: [
+    { id:1, name:'서초·반포 전세 손님', phone:'', trade:'전세', dongs:['서초동','반포동','양재동'], budget:31000, rent:0, type:'투룸', move:'' },
+    { id:2, name:'대치 매매 손님', phone:'', trade:'매매', dongs:['대치동'], budget:302000, rent:0, type:'아파트', move:'' }
+  ],
+  candidates: [
+    { id:11, src:'KB부동산', title:'양재동 다가구 투룸', budget:25000, rent:0, meta:'전세 · 양재동 · 투룸', url:'https://kbland.kr/se/onetwo/1165010200' },
+    { id:12, src:'국토부실거래', title:'대치동 은마아파트 기준', budget:302000, rent:0, meta:'매매 · 대치동 · 아파트', url:'https://www.molit.go.kr' }
+  ],
+  activeId: 1
+};
+let DB = loadDB();
+let curDongs = [];
+
+function loadDB(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    if(raw && Array.isArray(raw.clients) && raw.clients.length) return raw;
+  }catch(_){}
+  return structuredClone(SEED);
+}
+function saveDB(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+function hyphenPhone(el){
+  const d = el.value.replace(/\D/g,'').slice(0,11);
+  el.value = d.length>7 ? d.replace(/(\d{3})(\d{3,4})(\d{4})/,'$1-$2-$3') : d.length>3 ? d.replace(/(\d{3})(\d+)/,'$1-$2') : d;
+}
+function activeClient(){ return DB.clients.find(c=>c.id===DB.activeId) || DB.clients[0]; }
+function dongLabel(dongs){
+  if(!dongs || !dongs.length) return '전체(미선택)';
+  if(dongs.length === ALL_DONGS.length) return '서초·강남 전체';
+  return dongs.length <= 2 ? dongs.join(', ') : `${dongs.slice(0,2).join(', ')} 외 ${dongs.length-2}개`;
+}
+
+function renderDongPicker(){
+  document.getElementById('selCount').textContent = curDongs.length;
+  document.getElementById('seochoBox').innerHTML = SEOCHO.map(d=>
+    `<button type="button" class="dchip ${curDongs.includes(d)?'on':''}" onclick="toggleDong('${d}')">${d}</button>`
+  ).join('');
+  document.getElementById('gangnamBox').innerHTML = GANGNAM.map(d=>
+    `<button type="button" class="dchip ${curDongs.includes(d)?'on':''}" onclick="toggleDong('${d}')">${d}</button>`
+  ).join('');
+}
+function toggleDong(d){
+  if(curDongs.includes(d)) curDongs = curDongs.filter(x=>x!==d);
+  else curDongs = [...curDongs, d];
+  renderDongPicker();
+}
+function pickDongs(mode){
+  if(mode==='all') curDongs = ALL_DONGS.slice();
+  else if(mode==='seocho') curDongs = SEOCHO.slice();
+  else if(mode==='gangnam') curDongs = GANGNAM.slice();
+  else curDongs = [];
+  renderDongPicker();
+}
+
+function renderChips(){
+  const box = document.getElementById('clientChips');
+  box.innerHTML = DB.clients.map(c=>
+    `<button class="chip ${c.id===DB.activeId?'on':''}" onclick="selectClient(${c.id})">${c.name} (${dongLabel(c.dongs)}·${c.trade})</button>`
+  ).join('');
+}
+
+function fillForm(c){
+  if(!c) return;
+  cName.value=c.name||''; cPhone.value=c.phone||''; cTrade.value=c.trade||'전세';
+  cBudget.value=c.budget||''; cRent.value=c.rent||''; cType.value=c.type||'투룸'; cMove.value=c.move||'';
+  curDongs = Array.isArray(c.dongs) ? c.dongs.slice() : (c.dong ? [c.dong] : []);
+  renderDongPicker();
+}
+
+function selectClient(id){ DB.activeId=id; saveDB(); renderAll(); }
+function newClientForm(){ DB.activeId=0; renderChips(); fillForm({trade:'전세',dongs:['서초동','반포동'],type:'투룸'}); }
+
+function saveClient(){
+  const obj = {
+    id: DB.activeId || Date.now(),
+    name: cName.value.trim() || '손님',
+    phone: cPhone.value.trim(),
+    trade: cTrade.value,
+    dongs: curDongs.length ? curDongs.slice() : ALL_DONGS.slice(),
+    budget: Number(cBudget.value||0),
+    rent: Number(cRent.value||0),
+    type: cType.value,
+    move: cMove.value
+  };
+  const idx = DB.clients.findIndex(c=>c.id===obj.id);
+  if(idx>=0) DB.clients[idx]=obj; else DB.clients.unshift(obj);
+  DB.activeId = obj.id;
+  saveDB(); renderAll();
+}
+
+function renderPortals(){
+  const c = activeClient();
+  const ds = (c.dongs && c.dongs.length && c.dongs.length < ALL_DONGS.length) ? c.dongs.slice(0,3).join(' ') : '강남 서초';
+  const q = encodeURIComponent(`${ds} ${c.type} ${c.trade}`);
+  const portals = [
+    { name:'네이버부동산', note:'확인매물·실거래 비교', url:'https://new.land.naver.com' },
+    { name:'직방', note:'원룸·투룸·빌라 지도', url:'https://www.zigbang.com' },
+    { name:'다방', note:'전월세 호실 탐색', url:'https://www.dabangapp.com' },
+    { name:'부동산114', note:'단지·시세 리포트', url:'https://www.r114.com' },
+    { name:'KB부동산', note:'시세·실거래 기준', url:'https://kbland.kr' },
+    { name:'국토부 실거래가', note:'공개 실거래 조회', url:'https://rt.molit.go.kr' },
+    { name:'피터팬 (카페 최신순)', note:`검색어: ${ds} ${c.type} ${c.trade}`, url:`https://search.naver.com/search.naver?where=article&sort=date&query=${q}` }
+  ];
+  document.getElementById('portalGrid').innerHTML = portals.map(p=>`
+    <div class="pcard">
+      <b>${p.name}</b>
+      <small>${p.note}</small>
+      <a class="btn" href="${p.url}" target="_blank" rel="noopener">조건 맞춰 열기 →</a>
+    </div>
+  `).join('');
+}
+
+function scoreCandidate(cand, c){
+  let s = 40;
+  const meta = (cand.meta||'').toLowerCase();
+  const ds = Array.isArray(c.dongs) && c.dongs.length ? c.dongs : ALL_DONGS;
+  if(ds.some(d => meta.includes(d.toLowerCase()))) s += 25;
+  if(meta.includes((c.trade||'').toLowerCase())) s += 15;
+  if(meta.includes((c.type||'').toLowerCase())) s += 10;
+  if(c.budget && cand.budget){
+    const diff = Math.abs(cand.budget - c.budget) / c.budget;
+    if(diff <= 0.1) s += 10;
+    else if(diff <= 0.25) s += 5;
+  }
+  return Math.min(100, s);
+}
+
+function addCandidate(){
+  const c = activeClient();
+  const defDong = (c.dongs && c.dongs[0]) || '서초동';
+  const item = {
+    id: Date.now(),
+    src: pSrc.value,
+    title: pTitle.value.trim() || '외부 후보 매물',
+    budget: Number(pBudget.value||0),
+    rent: Number(pRent.value||0),
+    meta: pMeta.value.trim() || `${cTrade.value} · ${defDong} · ${cType.value}`,
+    url: pUrl.value.trim()
+  };
+  DB.candidates.unshift(item);
+  pTitle.value=''; pBudget.value=''; pRent.value=''; pUrl.value='';
+  saveDB(); renderMatches();
+}
+
+function renderMatches(){
+  const c = activeClient();
+  const list = DB.candidates
+    .map(x=>({ ...x, score: scoreCandidate(x, c) }))
+    .sort((a,b)=>b.score - a.score);
+  document.getElementById('matchResults').innerHTML = list.map(x=>`
+    <div class="mcard">
+      <div class="mtop">
+        <span>[${x.src}] ${x.title}</span>
+        <span class="score">매칭 ${x.score}%</span>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-top:4px">
+        ${x.meta} · 금액 ${x.budget?x.budget.toLocaleString()+'만':'-'}${x.rent?' / 월 '+x.rent+'만':''}
+      </div>
+      ${x.url?`<a class="btn" style="margin-top:6px" href="${x.url}" target="_blank" rel="noopener">원문 보기</a>`:''}
+    </div>
+  `).join('');
+}
+
+async function fetchMolit(){
+  const key = molitKey.value.trim();
+  if(!key){ alert('공공데이터포털 ServiceKey를 입력하면 국토부 아파트 실거래를 불러옵니다.'); return; }
+  const url = `https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade?serviceKey=${encodeURIComponent(key)}&LAWD_CD=${encodeURIComponent(lawdCd.value.trim())}&DEAL_YMD=${encodeURIComponent(dealYmd.value.trim())}&numOfRows=10`;
+  try{
+    const res = await fetch(url);
+    const txt = await res.text();
+    const xml = new DOMParser().parseFromString(txt, 'text/xml');
+    const items = [...xml.querySelectorAll('item')].slice(0,5);
+    if(!items.length){ alert('조회 결과가 없거나 CORS/키 설정을 확인하세요.'); return; }
+    items.forEach((it,i)=>{
+      const apt = it.querySelector('aptNm')?.textContent?.trim() || '단지';
+      const amt = Number((it.querySelector('dealAmount')?.textContent||'0').replace(/,/g,'').trim());
+      const dong = it.querySelector('umdNm')?.textContent?.trim() || '';
+      DB.candidates.unshift({ id:Date.now()+i, src:'국토부실거래', title:`${dong} ${apt}`, budget:amt, rent:0, meta:`매매 · ${dong} · 아파트`, url:'https://rt.molit.go.kr' });
+    });
+    saveDB(); renderMatches();
+  }catch(e){ alert('국토부 API 호출 오류: ' + e.message); }
+}
+
+function voiceFillDong(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert('이 브라우저는 음성 입력을 지원하지 않습니다.'); return; }
+  const rec = new SR(); rec.lang='ko-KR';
+  rec.onresult = e => {
+    const t = e.results[0][0].transcript;
+    const hit = ALL_DONGS.find(d=>t.includes(d.replace('동','')));
+    if(hit && !curDongs.includes(hit)){ curDongs.push(hit); renderDongPicker(); }
+  };
+  rec.start();
+}
+
+function copyBrief(){
+  const c = activeClient();
+  const top = DB.candidates.map(x=>({ ...x, score: scoreCandidate(x,c) })).sort((a,b)=>b.score-a.score).slice(0,3);
+  const txt = [
+    `[${c.name} 맞춤 외부 매물 추천]`,
+    `지역: ${dongLabel(c.dongs)} / ${c.trade} / ${c.type} / ${c.budget?c.budget.toLocaleString()+'만':'협의'}`,
+    ...top.map((x,i)=>`${i+1}. (${x.score}%) [${x.src}] ${x.title} - ${x.budget?x.budget.toLocaleString()+'만':''}`)
+  ].join('\n');
+  navigator.clipboard?.writeText(txt);
+  alert('복사 완료\n\n' + txt);
+}
+
+function exportJson(){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));
+  a.download = 'match-radar.json';
+  a.click();
+}
+
+function importJson(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{ try{ const p=JSON.parse(r.result); if(Array.isArray(p.clients)){ DB=p; saveDB(); renderAll(); } }catch(_){ alert('JSON 오류'); } };
+  r.readAsText(f,'utf-8'); ev.target.value='';
+}
+
+function renderAll(){
+  renderChips();
+  fillForm(activeClient());
+  renderPortals();
+  renderMatches();
+}
+renderAll();
+</script>
+</body>
+</html>
